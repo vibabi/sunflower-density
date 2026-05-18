@@ -1,0 +1,7 @@
+*
+!README.md
+!.gitignore
+!reports/
+!reports/figures/
+!reports/figures/examples/
+!reports/figures/examples/*.png
