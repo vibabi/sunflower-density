@@ -1,0 +1,156 @@
+import os
+import numpy as np
+import pandas as pd
+import oracledb
+from IPython.display import display
+import base64
+import binascii
+import re
+import warnings
+import socket
+import getpass
+
+warnings.simplefilter(action="ignore", category=FutureWarning)
+warnings.simplefilter(action="ignore", category=pd.errors.PerformanceWarning)
+
+
+# ==========================================
+# 1. НАЛАШТУВАННЯ ORACLE
+# ==========================================
+
+os.environ['TNS_ADMIN'] = (
+    r'C:\oracle\product\19.0.0\client_1\network\admin'
+)
+
+oracledb.init_oracle_client(
+    lib_dir=r'C:\Users\BabiiV\Documents\instantclient_21_3'
+)
+
+
+# ==========================================
+# 2. ЗЧИТУВАННЯ ПАРОЛЯ
+# ==========================================
+
+def read_encoded_password():
+
+    path = r'C:\Users\BabiiV\Documents\connections_passwords\dwh_retail.txt'
+
+    with open(path, 'r', encoding='utf-8-sig') as file:
+        encoded_password = file.read().strip()
+
+    try:
+        # Додаємо відсутній padding
+        padded = encoded_password + '=' * (-len(encoded_password) % 4)
+
+        password = base64.b64decode(
+            padded,
+            validate=True
+        ).decode('utf-8')
+
+        print("✅ Пароль успішно декодовано")
+
+        return password
+
+    except (binascii.Error, UnicodeDecodeError):
+
+        print("⚠️ Пароль у файлі не є коректним Base64")
+        print("Введи пароль Oracle вручну")
+
+        return getpass.getpass("Пароль Oracle: ")
+
+
+# ==========================================
+# 3. ПЕРЕВІРКА СЕРВЕРА
+# ==========================================
+
+host = 'retailsanddb'
+port = 8484
+
+try:
+    ip = socket.gethostbyname(host)
+    print("✅ Сервер знайдено:", ip)
+
+    with socket.create_connection((host, port), timeout=5):
+        print("✅ Порт 8484 доступний")
+
+except OSError as e:
+    print("❌ Проблема з мережею:", e)
+    raise
+
+
+# ==========================================
+# 4. ПІДКЛЮЧЕННЯ ДО ORACLE
+# ==========================================
+
+login = 'BABIIV'
+password = read_encoded_password()
+
+# Використовуємо правильну адресу сервера
+# TCPS та SERVICE_NAME залишаємо без змін
+
+dsn = """
+(DESCRIPTION=
+    (ADDRESS=
+        (PROTOCOL=TCPS)
+        (HOST=retailsanddb)
+        (PORT=8484)
+    )
+    (CONNECT_DATA=
+        (SERVER=DEDICATED)
+        (SERVICE_NAME=retailsand)
+    )
+)
+"""
+
+try:
+    conn = oracledb.connect(
+        user=login,
+        password=password,
+        dsn=dsn
+    )
+
+    print("✅ Успішне підключення до Oracle RETAILSAND!")
+
+except oracledb.DatabaseError as e:
+    print("❌ Помилка підключення до Oracle:")
+    print(e)
+    raise
+
+
+# ==========================================
+# 5. ФУНКЦІЯ ДЛЯ SQL-ЗАПИТІВ
+# ==========================================
+
+def read_sql(sql, params=None):
+
+    df = pd.read_sql(
+        sql,
+        conn,
+        params=params
+    )
+
+    df.columns = df.columns.str.lower()
+
+    return df
+
+
+# ==========================================
+# 6. ПЕРЕВІРКА ПІДКЛЮЧЕННЯ
+# ==========================================
+
+test = read_sql("SELECT 1 AS TEST FROM DUAL")
+
+display(test)
+
+
+
+sql = """
+    SELECT *
+    FROM csbm.retaildm_pre_card_installment@dwh
+    WHERE ROWNUM <= 500
+"""
+
+df_sample_500 = read_sql(sql, None)
+display(df_sample_500.head())
+
+print("✅ Усе працює!")
