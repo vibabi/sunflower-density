@@ -1,306 +1,151 @@
-import os, base64, binascii, getpass, warnings
+import os
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 import oracledb
 from IPython.display import display
+import base64
+import binascii
+import re
+import warnings
+import socket
+import getpass
 
-warnings.filterwarnings("ignore", message="pandas only supports SQLAlchemy")
-pd.set_option("display.max_columns", None)
-pd.set_option("display.max_rows", 200)
 
-os.environ["TNS_ADMIN"] = r"C:\oracle\product\19.0.0\client_1\network\admin"
-oracledb.init_oracle_client(lib_dir=r"C:\Users\BabiiV\Documents\instantclient_21_3")
+os.environ['TNS_ADMIN'] = (
+    r'C:\oracle\product\19.0.0\client_1\network\admin'
+)
 
-def read_password():
-    path = r"C:\Users\BabiiV\Documents\connections_passwords\dwh_retail.txt"
-    with open(path, encoding="utf-8-sig") as f:
-        s = f.read().strip()
-    try:
-        return base64.b64decode(s + "=" * (-len(s) % 4), validate=True).decode("utf-8")
-    except (binascii.Error, UnicodeDecodeError):
-        return getpass.getpass("Пароль Oracle: ")
 
-dsn = ("(DESCRIPTION=(ADDRESS=(PROTOCOL=TCPS)(HOST=retailsanddb)(PORT=8484))"
-       "(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=retailsand)))")
-conn = oracledb.connect(user="BABIIV", password=read_password(), dsn=dsn)
+oracledb.init_oracle_client(
+    lib_dir=r'C:\Users\BabiiV\Documents\instantclient_21_3'
+)
 
+warnings.simplefilter(action="ignore", category=FutureWarning)
+warnings.simplefilter(action="ignore", category=pd.errors.PerformanceWarning)
+
+
+def read_encoded_password():
+
+
+    path = r'C:\Users\BabiiV\Documents\connections_passwords\dwh_retail.txt'
+
+
+    with open(path, 'r', encoding='utf-8-sig') as file:
+        encoded_password = file.read().strip()
+
+
+    try:
+        # Додаємо відсутній padding
+        padded = encoded_password + '=' * (-len(encoded_password) % 4)
+
+
+        password = base64.b64decode(
+            padded,
+            validate=True
+        ).decode('utf-8')
+
+
+        print("✅ Пароль успішно декодовано")
+
+
+        return password
+
+
+    except (binascii.Error, UnicodeDecodeError):
+
+
+        print("⚠️ Пароль у файлі не є коректним Base64")
+        print("Введи пароль Oracle вручну")
+
+
+        return getpass.getpass("Пароль Oracle: ")
+
+
+host = 'retailsanddb'
+port = 8484
+
+
+try:
+    ip = socket.gethostbyname(host)
+    print("✅ Сервер знайдено:", ip)
+
+
+    with socket.create_connection((host, port), timeout=5):
+        print("✅ Порт 8484 доступний")
+login = 'BABIIV'
+password = read_encoded_password()
+
+except OSError as e:
+    print("❌ Проблема з мережею:", e)
+    raise
+
+
+
+dsn = """
+(DESCRIPTION=
+    (ADDRESS=
+        (PROTOCOL=TCPS)
+        (HOST=retailsanddb)
+        (PORT=8484)
+    )
+    (CONNECT_DATA=
+        (SERVER=DEDICATED)
+        (SERVICE_NAME=retailsand)
+    )
+)
+"""
+
+
+try:
+    conn = oracledb.connect(
+        user=login,
+        password=password,
+        dsn=dsn
+    )
+
+
+    print("✅ Успішне підключення до Oracle RETAILSAND!")
+
+
+except oracledb.DatabaseError as e:
+    print("❌ Помилка підключення до Oracle:")
+    print(e)
+    raise
 def read_sql(sql, params=None):
-    df = pd.read_sql(sql, conn, params=params)
-    df.columns = df.columns.str.lower()
-    return df
 
-print("Підключено")
 
+    df = pd.read_sql(
+        sql,
+        conn,
+        params=params
+    )
 
 
+    df.columns = df.columns.str.lower()
 
 
+    return df
 
 
-SRC = "CSBM.RETAILDM_PRE_CARD_INSTALLMENT@DWH"
+test = read_sql("SELECT 1 AS TEST FROM DUAL")
 
-with conn.cursor() as cur:
-    cur.execute(f"SELECT * FROM {SRC} WHERE 1 = 0")
-    schema = pd.DataFrame([(d[0].lower(), d[1].name.replace("DB_TYPE_", "")) for d in cur.description],
-                          columns=["column", "type"])
-display(schema)
-display(read_sql(f"SELECT * FROM {SRC} WHERE ROWNUM <= 10"))
 
+display(test)
 
 
+print("✅ Усе працює!")
 
-
-
-DATE_COL    = "dealdate"
-ID_COL      = "dealid"
-AMOUNT_COL  = "amount"
-PRODUCT_COL = "installmentschemename"   # схема розстрочки; чи визначає вона тип продукту, треба перевірити
-
-
-
-
-assert DATE_COL, "Впишіть DATE_COL вручну"
-END = pd.Timestamp.today().normalize().replace(day=1)
-START = END - pd.DateOffset(months=12)
-where = f"WHERE {DATE_COL} >= :d_from AND {DATE_COL} < :d_to"
-params = {"d_from": START.to_pydatetime(), "d_to": END.to_pydatetime()}
-
-n = int(read_sql(f"SELECT COUNT(*) AS n FROM {SRC} {where}", params)["n"].iloc[0])
-print(f"Період: {START:%d.%m.%Y} - {END - pd.Timedelta(days=1):%d.%m.%Y}, рядків: {n:,}")
-assert n > 0, "За період немає даних: перевірте DATE_COL"
-
-
-
-
-
-# Якщо рядків дуже багато (мільйони) і бракує пам'яті, залиште в SELECT тільки потрібні колонки
-chunks = pd.read_sql(f"SELECT * FROM {SRC} {where}", conn, params=params, chunksize=100_000)
-df = pd.concat(chunks, ignore_index=True)
-df.columns = df.columns.str.lower()
-df["month"] = pd.to_datetime(df[DATE_COL]).dt.to_period("M").astype(str)
-if AMOUNT_COL:
-    df[AMOUNT_COL] = pd.to_numeric(df[AMOUNT_COL], errors="coerce")
-print(df.shape, f"{df.memory_usage(deep=True).sum() / 1e6:,.0f} МБ")
-
-
-
-
-
-
-quality = pd.DataFrame({
-    "type": df.dtypes.astype(str),
-    "null_cnt": df.isna().sum(),
-    "null_%": (df.isna().mean() * 100).round(2),
-    "distinct": df.nunique(),
-}).sort_values("null_%", ascending=False)
-display(quality)
-
-print("Повні дублікати рядків:", df.duplicated().sum())
-if ID_COL:
-    dup = df[df[ID_COL].notna() & df[ID_COL].duplicated(keep=False)]
-    print("Рядків із повторюваним ID:", len(dup))
-    display(dup.sort_values(ID_COL).head(20))
-print("Порожні колонки:", quality.index[quality["null_%"] == 100].tolist())
-print("Колонки з одним значенням:", quality.index[quality["distinct"] == 1].tolist())
-
-
-
-
-
-
-
-# Чи змінюється заповненість колонок у часі (%)
-cols = quality.index[quality["null_%"].between(0.01, 99.99)]
-if len(cols):
-    display(df[cols].isna().groupby(df["month"]).mean().mul(100).round(1).T)
-else:
-    print("Колонок із частковими пропусками немає")
-
-
-
-
-
-
-num = [c for c in df.select_dtypes("number").columns if not c.endswith("id") and c != ID_COL]
-if num:
-    display(df[num].describe(percentiles=[.01, .25, .5, .75, .99]).T)
-    q1, q3 = df[num].quantile(.25), df[num].quantile(.75)
-    iqr = q3 - q1
-    out = ((df[num] < q1 - 1.5 * iqr) | (df[num] > q3 + 1.5 * iqr)).sum()
-    display(pd.DataFrame({"викиди_IQR": out, "від'ємні": (df[num] < 0).sum(),
-                          "нулі": (df[num] == 0).sum()}))
-
-
-
-
-
-if AMOUNT_COL:
-    x = df[AMOUNT_COL].dropna()
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4))
-    ax[0].hist(x[x <= x.quantile(.99)], bins=50)
-    ax[0].set_title("Розподіл суми (до 99-го перцентиля)")
-    ax[1].boxplot(x, vert=False)
-    ax[1].set_title("Викиди суми")
-    plt.tight_layout(); plt.show()
-
-
-
-
-
-cats = [c for c in df.columns if c != "month" and 1 < df[c].nunique() <= 30]
-for c in cats:
-    t = df[c].value_counts(dropna=False).to_frame("cnt")
-    t["share_%"] = (t["cnt"] / len(df) * 100).round(2)
-    print(f"\n--- {c} ---")
-    display(t)
-
-
-
-
-
-monthly = df.groupby("month").size().to_frame("rows")
-if ID_COL:
-    monthly["deals"] = df.groupby("month")[ID_COL].nunique()
-if AMOUNT_COL:
-    g = df.groupby("month")[AMOUNT_COL]
-    monthly["amount"], monthly["avg_amount"], monthly["median_amount"] = g.sum(), g.mean(), g.median()
-for c in list(monthly.columns):
-    monthly[f"{c}_mom_%"] = (monthly[c].pct_change() * 100).round(1)
-display(monthly)
-
-for c in [c for c in monthly.columns if not c.endswith("_mom_%")]:
-    monthly[c].plot(kind="bar", figsize=(11, 3), title=c)
-    plt.tight_layout(); plt.show()
-
-
-
-
-
-
-
-
-by_product = None
-if PRODUCT_COL:
-    g = df.groupby(["month", df[PRODUCT_COL].fillna("(порожньо)")])
-    by_product = g.size().to_frame("rows")
-    if AMOUNT_COL:
-        by_product["amount"] = g[AMOUNT_COL].sum()
-        by_product["avg_amount"] = g[AMOUNT_COL].mean()
-    for c in by_product.columns:
-        p = by_product[c].unstack()
-        print(f"\n=== {c} ===")
-        display(p.round(2))
-        if c != "avg_amount":
-            share = p.div(p.sum(axis=1), axis=0) * 100
-            print("Частка, %")
-            display(share.round(2))
-            share.plot(kind="bar", stacked=True, figsize=(11, 4), title=f"Частка: {c}")
-            plt.legend(bbox_to_anchor=(1, 1)); plt.tight_layout(); plt.show()
-
-
-
-
-
-
-
-
-
-with pd.ExcelWriter("installment_eda_12m.xlsx") as xl:
-    quality.to_excel(xl, sheet_name="Якість даних")
-    monthly.to_excel(xl, sheet_name="Динаміка")
-    if by_product is not None:
-        by_product.reset_index().to_excel(xl, sheet_name="Продукти", index=False)
-df.to_csv("installment_12m.csv.gz", index=False)
-print("Збережено: installment_eda_12m.xlsx, installment_12m.csv.gz")
-
-
-
-
-
-
-print("Рядків:", len(df), "| унікальних DEALID:", df["dealid"].nunique(),
-      "| CONTRACTID:", df["contractid"].nunique())
-print("Різних ARCDATE:", df["arcdate"].nunique())
-display(df.groupby("dealid").size().value_counts().rename("угод").rename_axis("рядків на угоду").to_frame())
-display(df[df["dealid"].duplicated(keep=False)].sort_values(["dealid", "arcdate"]).head(20))
-
-# Залишаємо останній запис по кожній угоді
-deals = df.sort_values("arcdate", na_position="first").drop_duplicates("dealid", keep="last")
-print("Угод після дедуплікації:", len(deals))
-
-
-
-
-
-
-
-# Статуси та дата фактичного закриття
-display(pd.crosstab([deals["status"].astype(str), deals["dealstate"].astype(str)],
-                    deals["actual_closedate"].notna().map({True: "є дата закриття", False: "немає"})))
-
-# Повернення (reversal)
-display(deals["full_reversal"].value_counts(dropna=False).to_frame("угод"))
-rev = deals[pd.to_numeric(deals["reversal_amount"], errors="coerce").fillna(0) != 0]
-print(f"Угод із поверненням: {len(rev):,}, сума повернень: {pd.to_numeric(rev['reversal_amount']).sum():,.2f}")
-
-
-
-
-
-
-
-
-
-
-# Продажі по місяцях (після дедуплікації, повернення поки не виключені)
-sales = deals.groupby("month").agg(
-    new_cnt=("dealid", "count"), new_amount=("amount", "sum"),
-    avg_check=("amount", "mean"), median_check=("amount", "median"),
-    avg_periods=("periodcounts", "mean"), fee=("feeamt", "sum"))
-display(sales.round(2))
-
-# Терміни, схеми, мерчанти, сегменти, MCC
-for c in ["periodcounts", "installmentschemename", "merchantname", "merchcity", "client_segment", "mcccode"]:
-    t = (deals.groupby(c, dropna=False)
-              .agg(cnt=("dealid", "count"), amount=("amount", "sum"), avg_check=("amount", "mean"))
-              .sort_values("amount", ascending=False))
-    t["share_%"] = t["amount"] / t["amount"].sum() * 100
-    print(f"\n--- {c}: топ-20 за сумою ---")
-    display(t.head(20).round(2))
-
-
-
-
-
-
-port = read_sql(f'''
-    SELECT dealid, dealdate, actual_closedate, amount, arcdate
-    FROM {SRC}
-    WHERE dealdate < :d_to
-      AND (actual_closedate IS NULL OR actual_closedate >= :d_from)
-''', params)
-port = port.sort_values("arcdate", na_position="first").drop_duplicates("dealid", keep="last")
-for c in ["dealdate", "actual_closedate"]:
-    port[c] = pd.to_datetime(port[c], errors="coerce")
-
-rows = []
-for m in pd.date_range(START, periods=12, freq="MS"):
-    nxt = m + pd.DateOffset(months=1)
-    closed = port["actual_closedate"].between(m, nxt, inclusive="left")
-    active = (port["dealdate"] < nxt) & ~(port["actual_closedate"] < nxt)
-    rows.append({"month": f"{m:%Y-%m}", "closed_cnt": closed.sum(), "active_cnt": active.sum(),
-                 "active_initial_amount": port.loc[active, "amount"].sum()})
-portfolio = pd.DataFrame(rows).set_index("month")
-display(portfolio)
-portfolio[["closed_cnt", "active_cnt"]].plot(figsize=(11, 4), marker="o")
-plt.show()
-
-with pd.ExcelWriter("installment_portfolio_12m.xlsx") as xl:
-    sales.to_excel(xl, sheet_name="Продажі")
-    portfolio.to_excel(xl, sheet_name="Портфель")
-
-
-
-
-
+sql = """
+    SELECT *
+    FROM csbm.retaildm_pre_card_installment@dwh
+    WHERE ROWNUM 2. Аналіз продукту Cash Installment
+Опис задачі:
+Провести детальний аналіз продукту Cash Installment за останні 12 повних місяців, включаючи аналіз продажів, портфеля та порівняння з іншими installment-продуктами.
+Очікуваний результат:
+Підготовлений аналітичний датасет.
+Розраховані основні показники продукту в місячному розрізі: кількість та сума нових угод, середній чек, кількість закритих угод, активний портфель та залишок заборгованості.
+Визначена частка Cash Installment серед інших installment-продуктів (POST, POS, Partner Installment).
+Визначене джерело даних для залишків заборгованості та механізм приєднання до installment-угод.
+Підготовлена аналітична записка з основними висновками та рекомендаціями. 
+CONTRACTID	DEALID	AGR_NO	DEALDATE	EXPECTEDCLOSEDATE	ACTUAL_CLOSEDATE	STATUS	AMOUNT	MONTH_PAY	MERCHANTNAME_OLD	MERCHANTNAME	MERCHCITY	TT_CODE	DEALSTATE	ACCOUNTNO	MCCCODE	TRNXDATE	CLIENT_SEGMENT	INSTALLMENTSCHEMENAME	PERIODCOUNTS	FEEAMT	AUTHRESP	ARCDATE	PTSDEALID	TARGET_ACC_NUM	DISCONT_INTEREST	REVERSAL_AMOUNT	REVERSAL_DATE	FULL_REVERSAL	ERP_WITHOUT_FEE
+​‌
