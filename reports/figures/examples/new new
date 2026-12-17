@@ -1,0 +1,67 @@
+import os, base64, binascii, getpass, warnings
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import oracledb
+from IPython.display import display
+
+warnings.filterwarnings("ignore", message="pandas only supports SQLAlchemy")
+pd.set_option("display.max_columns", None)
+pd.set_option("display.max_rows", 200)
+
+os.environ["TNS_ADMIN"] = r"C:\oracle\product\19.0.0\client_1\network\admin"
+oracledb.init_oracle_client(lib_dir=r"C:\Users\BabiiV\Documents\instantclient_21_3")
+
+def read_password():
+    path = r"C:\Users\BabiiV\Documents\connections_passwords\dwh_retail.txt"
+    with open(path, encoding="utf-8-sig") as f:
+        s = f.read().strip()
+    try:
+        return base64.b64decode(s + "=" * (-len(s) % 4), validate=True).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError):
+        return getpass.getpass("Пароль Oracle: ")
+
+dsn = ("(DESCRIPTION=(ADDRESS=(PROTOCOL=TCPS)(HOST=retailsanddb)(PORT=8484))"
+       "(CONNECT_DATA=(SERVER=DEDICATED)(SERVICE_NAME=retailsand)))")
+conn = oracledb.connect(user="BABIIV", password=read_password(), dsn=dsn)
+
+def read_sql(sql, params=None):
+    df = pd.read_sql(sql, conn, params=params)
+    df.columns = df.columns.str.lower()
+    return df
+
+print("Підключено")
+SRC = "CSBM.RETAILDM_PRE_CARD_INSTALLMENT@DWH"
+
+with conn.cursor() as cur:
+    cur.execute(f"SELECT * FROM {SRC} WHERE 1 = 0")
+    schema = pd.DataFrame([(d[0].lower(), d[1].name.replace("DB_TYPE_", "")) for d in cur.description],
+                          columns=["column", "type"])
+display(schema)
+display(read_sql(f"SELECT * FROM {SRC} WHERE ROWNUM <= 10"))
+
+
+DATE_COL    = "dealdate"
+ID_COL      = "dealid"
+AMOUNT_COL  = "amount"
+PRODUCT_COL = "installmentschemename"   # схема розстрочки; чи визначає вона тип продукту, треба перевірити
+assert DATE_COL, "Впишіть DATE_COL вручну"
+END = pd.Timestamp.today().normalize().replace(day=1)
+START = END - pd.DateOffset(months=12)
+where = f"WHERE {DATE_COL} >= :d_from AND {DATE_COL} < :d_to"
+params = {"d_from": START.to_pydatetime(), "d_to": END.to_pydatetime()}
+
+n = int(read_sql(f"SELECT COUNT(*) AS n FROM {SRC} {where}", params)["n"].iloc[0])
+print(f"Період: {START:%d.%m.%Y} - {END - pd.Timedelta(days=1):%d.%m.%Y}, рядків: {n:,}")
+assert n > 0, "За період немає даних: перевірте DATE_COL"
+
+# Якщо рядків дуже багато (мільйони) і бракує пам'яті, залиште в SELECT тільки потрібні колонки
+chunks = pd.read_sql(f"SELECT * FROM {SRC} {where}", conn, params=params, chunksize=100_000)
+df = pd.concat(chunks, ignore_index=True)
+df.columns = df.columns.str.lower()
+df["month"] = pd.to_datetime(df[DATE_COL]).dt.to_period("M").astype(str)
+if AMOUNT_COL:
+    df[AMOUNT_COL] = pd.to_numeric(df[AMOUNT_COL], errors="coerce")
+print(df.shape, f"{df.memory_usage(deep=True).sum() / 1e6:,.0f} МБ")
+
+
