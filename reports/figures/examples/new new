@@ -65,3 +65,49 @@ if AMOUNT_COL:
 print(df.shape, f"{df.memory_usage(deep=True).sum() / 1e6:,.0f} МБ")
 
 
+
+
+column	type
+0	contractid	VARCHAR
+1	dealid	NUMBER
+2	agr_no	VARCHAR
+3	dealdate	DATE
+4	expectedclosedate	DATE
+5	actual_closedate	DATE
+6	status	VARCHAR
+7	amount	NUMBER
+8	month_pay	NUMBER
+9	merchantname_old	VARCHAR
+10	merchantname	VARCHAR
+11	merchcity	VARCHAR
+12	tt_code	VARCHAR
+13	dealstate	NUMBER
+14	accountno	VARCHAR
+15	mcccode	VARCHAR
+16	trnxdate	DATE
+17	client_segment	VARCHAR
+18	installmentschemename	VARCHAR
+19	periodcounts	VARCHAR
+20	feeamt	NUMBER
+21	authresp	VARCHAR
+22	arcdate	DATE
+23	ptsdealid	NUMBER
+24	target_acc_num	VARCHAR
+25	discont_interest	NUMBER
+26	reversal_amount	NUMBER
+27	reversal_date	DATE
+28	full_reversal	NUMBER
+29	erp_without_fee	NUMBER
+
+
+	contractid	dealid	agr_no	dealdate	expectedclosedate	actual_closedate	status	amount	month_pay	merchantname_old	merchantname	merchcity	tt_code	dealstate	accountno	mcccode	trnxdate	client_segment	installmentschemename	periodcounts	feeamt	authresp	arcdate	ptsdealid	target_acc_num	discont_interest	reversal_amount	reversal_date	full_reversal	erp_without_fee	month
+0	1075881	47615964	0001/980/3265047//1	2025-12-07	2026-07-07	2025-12-15	закрыта	30,573.00	4,367.58	POST-Installment	COMFY S3356790	None	None	3	262093265047UAH	None	2025-12-07	None	COMFY Instal_POS_7	7	0.00	223225	2026-12-16	4492855	None	4.00	30,573.00	2025-12-14	1.00	NaN	2025-12
+1	1120724	47904155	0073/980/2103572//49	2025-12-30	2026-06-30	2026-07-01	закрыта	2,119.60	353.27	POST-Installment	AZK 3002	DNIPRO	M10101MT4128	3	262002103572UAH	5541	2025-12-16	Revolver	POST-Installment 6	6	31.58	830582	2026-12-16	2601440	None	NaN	NaN	NaT	NaN	NaN	2025-12
+2	1075728	47614547	0001/980/3264180//1	2025-12-07	2026-06-07	2026-06-08	закрыта	4,591.00	765.17	POST-Installment	Rozetka	None	None	3	262003264180UAH	None	2025-12-07	None	Rozetka_EVO Partner 6	6	0.00	127857	2026-12-16	4379696	None	3.75	NaN	NaT	NaN	NaN	2025-12
+3	1064218	47536147	0001/980/3090340//8	2025-12-01	2026-12-01	2026-07-09	закрыта	5,030.00	419.17	POST-Installment	OTPC2CUA	KYIV	600010V00130	3	262033090340UAH	6538	2025-12-01	Cash Installment with Fee	Cash Installment with Fee 12-2	12	74.95	459336	2026-12-16	4279024	None	NaN	NaN	NaT	NaN	NaN	2025-12
+4	1064016	47533937	0001/980/3131713//4	2025-12-01	2026-12-01	2026-12-02	закрыта	1,000.00	83.34	POST-Installment	OTPC2CUA	KYIV	600010V00130	3	262053131713UAH	6538	2025-11-20	Cash Installment with Fee	Cash Installment with Fee 12-2	12	14.90	547038	2026-12-16	4287953	None	NaN	NaN	NaT	NaN	NaN	2025-12
+5	1064059	47536094	0001/980/3308717//7	2025-12-01	2026-06-01	2026-05-28	закрыта	685.00	114.17	POST-Installment	Rozetka	None	None	3	262073308717UAH	None	2025-12-01	None	Rozetka_EVO Partner 6	6	0.00	669395	2026-12-16	4370827	None	3.75	NaN	NaT	NaN	NaN	2025-12
+6	1070979	47588080	0001/980/3173372//2	2025-12-04	2026-02-04	2026-02-05	закрыта	1,499.00	749.50	POST-Installment	Rozetka	None	None	3	262083173372UAH	None	2025-12-03	None	Rozetka_EVO Partner 2	2	0.00	563072	2026-12-16	4373120	None	1.50	NaN	NaT	NaN	NaN	2025-12
+7	1084598	47686110	2025433203_CARD/3/12	2025-12-12	2026-07-12	2026-07-13	закрыта	2,799.00	399.86	POST-Installment	RozetkaPAY	None	None	3	262000856164UAH	None	2025-12-12	Revolver	RozetkaPAY_EVO Instal_POS_7	7	0.00	565688	2026-12-16	1958065	None	4.00	NaN	NaT	NaN	NaN	2025-12
+8	1084396	47680642	0001/980/3271864//1	2025-12-12	2026-06-12	2026-06-08	закрыта	4,799.00	799.84	POST-Installment	Rozetka	None	None	3	262053271864UAH	None	2025-12-12	None	Rozetka_EVO Partner 6	6	0.00	247128	2026-12-16	4321307	None	3.75	NaN	NaT	NaN	NaN	2025-12
+
