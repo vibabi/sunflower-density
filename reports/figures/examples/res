@@ -308,3 +308,289 @@ display(pd.crosstab(x["erp_without_fee"].fillna(0), x["family"]))
 
 print("\n=== 9. Угод по місяцях ===")
 display(x["dealdate"].dt.to_period("M").value_counts().sort_index().rename("рядків").to_frame())
+
+
+=== 1. Дублікати ===
+contractid	dealid	agr_no	dealdate	amount	accountno	installmentschemename	status
+538427	1066536	47553331	0635/980/02165115/6	2025-12-02	12,000.00	262000119788UAH	Cash TO Installment2 10	закрыта
+377247	1091756	47725957	0565/980/1426276//16	2025-12-16	3,000.00	262001426276UAH	Cash TO Installment2 12	закрыта
+408496	1091756	47725957	0565/980/1426276//16	2025-12-16	3,000.00	262001426276UAH	Cash TO Installment2 12	закрыта
+490570	1095873	47758284	0635/980/02165109/2	2025-12-18	7,199.00	262000475859UAH	RozetkaPAY_EVO Instal_POS_10	закрыта
+280481	1221974	48529037	0635/980/02165109/2	2026-02-23	5,000.00	262040302021UAH	Cash TO Installment2 12	открыта
+290056	1266181	48814321	2040235378_CARD/3/16	2026-03-18	287.50	262052465561UAH	Cash TO Installment2 12	закрыта
+368311	1266181	48814321	2040235378_CARD/3/16	2026-03-18	287.50	262052465561UAH	Cash TO Installment2 12	закрыта
+199857	1266184	48814351	0082/980/2442555//63	2026-03-18	500.00	262052442555UAH	Cash TO Installment2 12	закрыта
+645581	1266184	48814351	0082/980/2442555//63	2026-03-18	500.00	262052442555UAH	Cash TO Installment2 12	закрыта
+508227	1333053	49256942	0635/980/02165115/6	2026-04-22	1,000.00	262050157952UAH	Cash TO Installment2 3	закрыта
+Повністю однакових рядків: 0
+
+=== 2. Ідентифікатори ===
+accountno унік.: 132431 | ptsdealid унік.: 132431 | пар (accountno, ptsdealid): 132431
+contractid унік.: 699251 | dealid унік.: 699251
+
+=== 3. Групи продуктів ===
+deals	clients	amount_sum	avg_amount	avg_term	fee_zero_pct	disc_filled_pct	reversal_pct	open_pct	share_%
+family										
+POS онлайн	160171	75482	1,725,912,096.41	10,775.43	7.47	100.00	100.00	5.52	45.59	22.91
+POS офлайн	57134	15305	238,859,758.79	4,180.69	9.18	0.01	0.00	0.00	52.14	8.17
+без мерчанта	481949	60912	2,557,613,493.19	5,306.81	10.32	0.00	0.00	0.00	47.55	68.92
+family                                      
+POS онлайн    Rozetka_EVO Partner 6              30832
+              Rozetka_EVO Partner 10             19338
+              Rozetka_EVO Partner 2              15577
+              Rozetka_EVO Partner 5               7882
+POS офлайн    Cash Installment with Fee 12-2     30276
+              POST-Installment 6                 26858
+без мерчанта  Cash TO Installment2 12           193805
+              Cash TO Installment2 3            144043
+              Cash TO Installment2 6             24512
+              Cash TO Installment2 36            23540
+Name: installmentschemename, dtype: int64
+family	POS онлайн	POS офлайн	без мерчанта
+client_segment			
+Cash Installment with Fee	NaN	30,276.00	NaN
+Premium	2.00	NaN	NaN
+Revolver	18,254.00	13,104.00	154,142.00
+Transactors	29.00	16.00	928.00
+NaN	141,886.00	13,738.00	326,879.00
+count	mean	min	max
+installmentschemename				
+Cash TO Installment2 12	193802	1.49	1.49	1.50
+Cash TO Installment2 3	144039	1.49	1.49	1.50
+Cash Installment with Fee 12-2	30276	1.49	1.49	1.63
+POST-Installment 6	26860	1.49	1.00	9.11
+Cash TO Installment2 6	24509	1.49	1.49	1.49
+Cash TO Installment2 36	23539	1.49	1.49	1.50
+Cash TO Installment2 24	12733	1.49	1.49	1.49
+Cash TO Installment2 5	11018	1.49	1.49	1.49
+Cash TO Installment2 10	10686	1.49	1.49	1.49
+Cash TO Installment2 4	10055	1.49	1.49	1.49
+
+=== 4. Термін: expectedclosedate vs periodcounts ===
+term_diff
+-3     1931
+-12    1032
+-6      287
+-5      258
+-2      212
+-9      137
+-4      110
+-14      93
+-8       92
+-7       81
+Name: count, dtype: int64
+installmentschemename
+Cash TO Installment2 3            1769
+Cash TO Installment2 12            705
+Cash Installment with Fee 12-2     308
+Rozetka_EVO Partner 6              212
+Rozetka_EVO Partner 2              137
+Rozetka_EVO Partner 10             110
+POST-Installment 6                  88
+Cash TO Installment2 6              81
+Cash TO Installment1 3              71
+Cash TO Installment2 36             58
+dtype: int64
+dealid	dealdate	expectedclosedate	periodcounts	term_diff	installmentschemename	status
+333	48463606	2026-02-17	2026-03-17	10	-9	Rozetka_EVO Partner 10	закрыта
+335	48463139	2026-02-17	2026-03-17	10	-9	Rozetka_EVO Partner 10	закрыта
+499	48760247	2026-03-14	2026-03-14	6	-6	POST-Installment 6	закрыта
+563	47662983	2025-12-10	2025-12-10	2	-2	Rozetka_EVO Partner 2	закрыта
+660	47877236	2025-12-27	2026-01-27	21	-20	Rozetka_EVO Partner 21	закрыта
+823	48020750	2026-01-10	2026-02-10	2	-1	Rozetka_EVO Partner 2	закрыта
+1249	49945800	2026-06-15	2026-07-15	10	-9	RozetkaPAY_EVO Instal_POS_10	закрыта
+1270	50732768	2026-08-14	2026-09-14	6	-5	Rozetka_EVO Partner 6	закрыта
+1450	50008421	2026-06-19	2026-07-19	10	-9	RozetkaPAY_EVO Instal_POS_10	закрыта
+1567	50053784	2026-06-23	2026-07-23	4	-3	Rozetka_EVO Partner 4	закрыта
+
+=== 5. Брудні merchcity / merchantname ===
+міст: 3164 | лише цифри: 82
+merchcity
+KYIV             31381
+KIYEV             1505
+DNIPRO             841
+DNEPROPETR-SK      684
+KIEV               630
+Kyiv               558
+LVIV               552
+Dublin             465
+ODESA              443
+LVOV               428
+London             384
+POLTAVA            367
+ODESSA             355
+KHARKOV            305
+KHARKIV            294
+INTERNET           288
+Kropivnitskii      279
+KIYiV              264
+VINNITSA           263
+CHERKASSY          256
+KREMENCHUG         245
+LUTSK              233
+KYYIV              224
+ZHITOMIR           193
+ROVNO              189
+Name: count, dtype: int64
+merchcity
+4029357733      34
+35722864444     20
+003140369060     7
+35314369001      4
+7144921150       2
+380444962757     2
+98391894         1
+8552206638       1
+01913015621      1
+61383766284      1
+Name: count, dtype: int64
+назв мерчанта з самих цифр: 19
+merchantname
+23494714    11
+1062         3
+04000622     1
+13002        1
+7026         1
+6414051      1
+6414548      1
+Name: count, dtype: int64
+
+=== 6. Спалахи закриттів ===
+actual_closedate
+2026-09-19    26462
+2026-06-06     2606
+2026-07-08     2538
+2026-08-08     2477
+2026-11-07     2475
+Name: count, dtype: int64
+installmentschemename
+Cash TO Installment2 3     8253
+Cash TO Installment2 12    4259
+Rozetka_EVO Partner 6      1745
+POST-Installment 6         1463
+Cash TO Installment2 6     1283
+Name: count, dtype: int64
+Дні до планового закриття у цей день:
+count   26,462.00
+mean        93.67
+std        158.32
+min        -22.00
+25%         -7.00
+50%         34.00
+75%        140.00
+max      1,092.00
+Name: expectedclosedate, dtype: float64
+
+=== 7. Рахунки з великою кількістю угод ===
+deals	amount	schemes	first	last
+accountno					
+262052355587UAH	1358	397,011.54	5	2025-12-01	2026-11-22
+262052439380UAH	979	502,800.00	2	2025-12-01	2026-11-16
+262062172349UAH	639	842,173.53	2	2025-12-01	2026-11-30
+262092021648UAH	630	653,936.00	5	2025-12-02	2026-11-24
+262033223913UAH	504	680,337.49	7	2025-12-02	2026-11-15
+262062482482UAH	426	204,074.80	2	2025-12-03	2026-11-30
+262002348625UAH	399	991,240.00	6	2025-12-04	2026-11-29
+262011315487UAH	378	327,425.00	3	2025-12-01	2026-11-30
+262002357412UAH	378	447,500.00	4	2025-12-01	2026-11-30
+262031583309UAH	364	491,749.19	4	2025-12-11	2026-09-10
+count   132,431.00
+mean          5.28
+std          13.94
+min           1.00
+50%           2.00
+90%          11.00
+99%          59.00
+max       1,358.00
+Name: deals, dtype: float64
+dealdate	amount	installmentschemename	merchantname
+13515	2025-12-02	100.00	Cash TO Installment2 3	None
+13549	2025-12-03	150.00	Cash TO Installment2 3	None
+14153	2025-12-09	184.24	Cash TO Installment2 3	None
+14169	2025-12-11	100.00	Cash TO Installment2 3	None
+14237	2025-12-11	199.99	Cash TO Installment2 3	None
+14334	2025-12-14	120.00	Cash TO Installment2 3	None
+14580	2025-12-17	100.00	Cash TO Installment2 3	None
+15068	2026-01-03	100.00	Cash TO Installment2 3	None
+15120	2026-01-16	100.00	Cash TO Installment2 3	None
+15878	2026-01-17	114.68	Cash TO Installment2 3	None
+
+=== 8. Окремі аномалії ===
+571208
+contractid	1624817
+dealid	51232995
+agr_no	2040329867_CARD/3/1
+dealdate	2026-09-21 00:00:00
+expectedclosedate	2027-03-21 00:00:00
+actual_closedate	NaT
+status	открыта
+amount	78,897.00
+month_pay	13,149.50
+merchantname_old	POST-Installment
+merchantname	COMFY S3356790
+merchcity	None
+tt_code	None
+dealstate	1
+accountno	262022421234UAH
+mcccode	None
+trnxdate	2026-09-21 00:00:00
+client_segment	None
+installmentschemename	COMFY Instal_POS_6
+periodcounts	6
+feeamt	0.00
+authresp	281931
+arcdate	2026-12-19 00:00:00
+ptsdealid	3755769
+target_acc_num	None
+discont_interest	6.00
+reversal_amount	2,198.00
+reversal_date	2026-09-28 00:00:00
+full_reversal	NaN
+erp_without_fee	NaN
+month	2026-09
+family	POS онлайн
+fee_pct	0.00
+term_diff	0
+dealid	amount	reversal_amount	full_reversal	merchantname
+50768	49595671	1,799.00	3,095.00	NaN	COMFY S3356790
+89587	51729763	216.00	531.00	NaN	Intertop1
+144012	51751298	2,759.00	4,919.00	NaN	Intertop1
+175640	47923548	1,735.00	9,544.00	NaN	COMFY S3356790
+178955	50736575	49.00	1,399.00	NaN	Intertop1
+265634	50991228	1,299.00	4,999.00	NaN	ТОВ «Алло»
+274636	50805428	604.00	3,238.00	1.00	Intertop1
+533411	49252696	2,016.00	3,456.00	NaN	Intertop1
+568925	48080327	774.00	1,999.00	NaN	Rozetka.UA
+657048	49292055	819.00	1,009.00	NaN	Intertop1
+666003	50962770	9,297.00	9,999.00	NaN	COMFY S3356790
+trnxdate > dealdate, різниця днів:
+count   457.00
+mean      1.00
+std       0.00
+min       1.00
+25%       1.00
+50%       1.00
+75%       1.00
+max       1.00
+dtype: float64
+erp=1: закрито 100.0% | достроково 99.2%  | для всіх угод достроково 33.8%
+family	POS онлайн	POS офлайн	без мерчанта
+erp_without_fee			
+0.00	160171	56376	468846
+1.00	0	758	13103
+
+=== 9. Угод по місяцях ===
+рядків
+dealdate	
+2025-12	61015
+2026-01	54468
+2026-02	50995
+2026-03	59968
+2026-04	58388
+2026-05	61010
+2026-06	58227
+2026-07	57777
+2026-08	58554
+2026-09	56602
+2026-10	58787
+2026-11	63463
