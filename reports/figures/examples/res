@@ -44,3 +44,30 @@ contractid	dealid	agr_no	dealdate	expectedclosedate	actual_closedate	status	amou
 
 
 Період: 01.12.2025 - 30.11.2026, рядків: 699,254
+
+dd = pd.to_datetime(df["dealdate"], errors="coerce")
+
+print("Рядків у df:", f"{len(df):,}", "| очікували за SQL:", f"{n:,}", "| збігається:", len(df) == n)
+print("Очікуваний період:", START.date(), "до", (END - pd.Timedelta(days=1)).date())
+print("Фактично dealdate: від", dd.min(), "до", dd.max())
+
+out = (dd < START) | (dd >= END)
+print("dealdate порожніх:", dd.isna().sum(), "| поза періодом:", out.sum())
+
+print("\nПерші рядки:")
+display(df.head(5))
+print("Останні рядки:")
+display(df.tail(5))
+print("Найраніші за dealdate:")
+display(df.sort_values("dealdate").head(3)[["dealid", "dealdate", "trnxdate", "amount", "merchantname"]])
+print("Найпізніші за dealdate:")
+display(df.sort_values("dealdate").tail(3)[["dealid", "dealdate", "trnxdate", "amount", "merchantname"]])
+
+by_month = dd.dt.to_period("M").value_counts().sort_index().rename("рядків").to_frame()
+by_month["очікуваний місяць"] = by_month.index.astype(str).isin(pd.period_range(START, END - pd.Timedelta(days=1), freq="M").astype(str))
+display(by_month)
+
+print("\nДіапазони інших дат (вони можуть виходити за період, це нормально для закриття і сторно):")
+for c in ["trnxdate", "expectedclosedate", "actual_closedate", "reversal_date", "arcdate"]:
+    s = pd.to_datetime(df[c], errors="coerce")
+    print(f"{c:18} {s.min()} -> {s.max()} | порожніх: {s.isna().mean()*100:.1f}%")
