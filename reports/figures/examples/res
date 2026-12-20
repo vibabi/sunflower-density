@@ -227,3 +227,84 @@ tt_code	1	0	0.00
 32             feeamt                                    feeamt порожня          14
 50    reversal_amount                          reversal_amount > amount          11
 1              dealid                                 dealid дублюється           6
+
+
+x = df.copy()
+for c in ["dealdate", "expectedclosedate", "actual_closedate", "trnxdate", "reversal_date"]:
+    x[c] = pd.to_datetime(x[c], errors="coerce")
+for c in ["amount", "feeamt", "periodcounts", "reversal_amount", "discont_interest", "full_reversal", "erp_without_fee"]:
+    x[c] = pd.to_numeric(x[c], errors="coerce")
+
+print("=== 1. Дублікати ===")
+dup = x[x["dealid"].duplicated(keep=False) | x["agr_no"].duplicated(keep=False)].sort_values(["dealid", "agr_no"])
+display(dup[["contractid", "dealid", "agr_no", "dealdate", "amount", "accountno", "installmentschemename", "status"]])
+print("Повністю однакових рядків:", x.duplicated().sum())
+
+print("\n=== 2. Ідентифікатори ===")
+print("accountno унік.:", x["accountno"].nunique(), "| ptsdealid унік.:", x["ptsdealid"].nunique(),
+      "| пар (accountno, ptsdealid):", x[["accountno", "ptsdealid"]].drop_duplicates().shape[0])
+print("contractid унік.:", x["contractid"].nunique(), "| dealid унік.:", x["dealid"].nunique())
+
+print("\n=== 3. Групи продуктів ===")
+x["family"] = np.select([x["merchantname_old"].notna() & x["tt_code"].isna(),
+                         x["merchantname_old"].notna() & x["tt_code"].notna()],
+                        ["POS онлайн", "POS офлайн"], default="без мерчанта")
+g = x.groupby("family").agg(deals=("dealid", "size"), clients=("accountno", "nunique"),
+                            amount_sum=("amount", "sum"), avg_amount=("amount", "mean"),
+                            avg_term=("periodcounts", "mean"),
+                            fee_zero_pct=("feeamt", lambda s: (s == 0).mean() * 100),
+                            disc_filled_pct=("discont_interest", lambda s: s.notna().mean() * 100),
+                            reversal_pct=("reversal_amount", lambda s: s.notna().mean() * 100),
+                            open_pct=("actual_closedate", lambda s: s.isna().mean() * 100))
+g["share_%"] = g["deals"] / g["deals"].sum() * 100
+display(g.round(2))
+display(x.groupby("family")["installmentschemename"].apply(lambda s: s.value_counts().head(4)))
+display(x.groupby(["family", "client_segment"], dropna=False).size().unstack(0))
+x["fee_pct"] = x["feeamt"] / x["amount"] * 100
+display(x[x["feeamt"] > 0].groupby("installmentschemename")["fee_pct"].agg(["count", "mean", "min", "max"]).sort_values("count", ascending=False).head(10).round(3))
+
+print("\n=== 4. Термін: expectedclosedate vs periodcounts ===")
+mp = (x["expectedclosedate"].dt.year - x["dealdate"].dt.year) * 12 + x["expectedclosedate"].dt.month - x["dealdate"].dt.month
+x["term_diff"] = mp - x["periodcounts"]
+bad = x[x["term_diff"] != 0]
+display(bad["term_diff"].value_counts().head(10))
+display(bad.groupby("installmentschemename").size().sort_values(ascending=False).head(10))
+display(bad[["dealid", "dealdate", "expectedclosedate", "periodcounts", "term_diff", "installmentschemename", "status"]].head(10))
+
+print("\n=== 5. Брудні merchcity / merchantname ===")
+city = x["merchcity"].dropna()
+print("міст:", city.nunique(), "| лише цифри:", city.str.fullmatch(r"\d+").sum())
+display(city.value_counts().head(25))
+display(city[city.str.fullmatch(r"\d+")].value_counts().head(10))
+mn = x["merchantname"].dropna()
+print("назв мерчанта з самих цифр:", mn.str.fullmatch(r"\d+").sum())
+display(mn[mn.str.fullmatch(r"\d+")].value_counts().head(10))
+
+print("\n=== 6. Спалахи закриттів ===")
+tops = x["actual_closedate"].value_counts().head(5)
+display(tops)
+day = tops.index[0]
+sp = x[x["actual_closedate"] == day]
+display(sp["installmentschemename"].value_counts().head(5))
+print("Дні до планового закриття у цей день:"); display(((sp["expectedclosedate"] - day).dt.days).describe())
+
+print("\n=== 7. Рахунки з великою кількістю угод ===")
+acc = x.groupby("accountno").agg(deals=("dealid", "size"), amount=("amount", "sum"),
+                                 schemes=("installmentschemename", "nunique"),
+                                 first=("dealdate", "min"), last=("dealdate", "max")).sort_values("deals", ascending=False)
+display(acc.head(10))
+display(acc["deals"].describe(percentiles=[.5, .9, .99]))
+display(x[x["accountno"] == acc.index[0]][["dealdate", "amount", "installmentschemename", "merchantname"]].head(10))
+
+print("\n=== 8. Окремі аномалії ===")
+display(x[x["dealstate"] == 1].T)
+display(x[x["reversal_amount"] > x["amount"]][["dealid", "amount", "reversal_amount", "full_reversal", "merchantname"]])
+tr = x[x["trnxdate"] > x["dealdate"]]
+print("trnxdate > dealdate, різниця днів:"); display((tr["trnxdate"] - tr["dealdate"]).dt.days.describe())
+e = x[x["erp_without_fee"] == 1]
+early = lambda t: ((t["actual_closedate"] < t["expectedclosedate"] - pd.Timedelta(days=5)).mean() * 100)
+print(f"erp=1: закрито {e['actual_closedate'].notna().mean()*100:.1f}% | достроково {early(e):.1f}%  | для всіх угод достроково {early(x):.1f}%")
+display(pd.crosstab(x["erp_without_fee"].fillna(0), x["family"]))
+
+print("\n=== 9. Угод по місяцях ===")
+display(x["dealdate"].dt.to_period("M").value_counts().sort_index().rename("рядків").to_frame())
