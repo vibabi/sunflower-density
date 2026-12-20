@@ -78,3 +78,152 @@ for c in ["trnxdate", "expectedclosedate", "actual_closedate", "reversal_date", 
 dealdate порожніх: 0 | поза періодом: 0
 
 Перші рядки:
+
+
+
+column	dtype	non_null	null_%	unique	constant	min	p1	median	mean	p99	max	zeros	negatives	top5	len_min	len_max	with_spaces_edges	empty_str
+0	contractid	object	699254	0.00	699251	False	1062719	1,069,983.53	1,416,108.50	1,415,777.69	1,759,318.47	1766321	0.00	0.00	1266181 (2); 1266184 (2); 1091756 (2); 1761948...	NaN	NaN	NaN	NaN
+1	dealid	int64	699254	0.00	699251	False	47524477	47,580,519.06	49,778,512.50	49,827,741.23	52,198,341.47	52235542	0.00	0.00	48814321 (2); 48814351 (2); 47725957 (2); 5220...	NaN	NaN	NaN	NaN
+2	agr_no	object	699254	0.00	699249	False	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	0082/980/2442555//63 (2); 2040235378_CARD/3/16...	10.00	27.00	0.00	0.00
+3	dealdate	datetime64[ns]	699254	0.00	365	False	2025-12-01 00:00:00	NaN	NaN	NaN	NaN	2026-11-30 00:00:00	NaN	NaN	2026-11-27 00:00:00 (2893); 2026-11-30 00:00:0...	NaN	NaN	NaN	NaN
+4	expectedclosedate	datetime64[ns]	699254	0.00	1461	False	2025-12-01 00:00:00	NaN	NaN	NaN	NaN	2029-11-30 00:00:00	NaN	NaN	2027-02-28 00:00:00 (4492); 2027-02-27 00:00:0...	NaN	NaN	NaN	NaN
+5	actual_closedate	datetime64[ns]	367264	47.48	362	False	2025-12-02 00:00:00	NaN	NaN	NaN	NaN	2026-12-19 00:00:00	NaN	NaN	2026-09-19 00:00:00 (26462); 2026-06-06 00:00:...	NaN	NaN	NaN	NaN
+6	status	object	699254	0.00	2	False	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	закрыта (367264); открыта (331990)	7.00	7.00	0.00	0.00
+7	amount	float64	699254	0.00	155771	False	49.00	141.67	2,011.16	6,467.44	57,895.47	200,000.00	0.00	0.00	1000.0 (52649); 500.0 (37324); 2000.0 (27772);...	NaN	NaN	NaN	NaN
+8	month_pay	float64	699254	0.00	111930	False	2.78	13.79	333.34	874.44	8,000.00	58,333.34	0.00	0.00	166.67 (31999); 83.34 (27145); 333.34 (26076);...	NaN	NaN	NaN	NaN
+9	merchantname_old	object	217305	68.92	1	True	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	POST-Installment (217305)	16.00	16.00	0.00	0.00
+10	merchantname	object	217305	68.92	13485	False	1,062.00	1,062.00	23,494,714.00	14,489,173.11	23,494,714.00	23,494,714.00	0.00	0.00	Rozetka (103782); COMFY S3356790 (22585); OTPC...	NaN	NaN	NaN	NaN
+11	merchcity	object	57134	91.83	3164	False	98,391,894.00	1,640,822,061.95	4,029,357,733.00	66,016,161,815.49	743,130,644,559.25	813,959,620,165.00	0.00	0.00	KYIV (31381); KIYEV (1505); DNIPRO (841); DNEP...	NaN	NaN	NaN	NaN
+12	tt_code	object	57134	91.83	647	False	50,140,620,001.00	510,101,511,001.00	511,201,513,046.00	510,458,528,749.13	511,401,513,341.00	690,140,199,001.00	0.00	0.00	600010V00130 (26469); M11101MT1046 (8591); M11...	NaN	NaN	NaN	NaN
+13	dealstate	int64	699254	0.00	3	False	0	0.00	3.00	1.58	3.00	3	331,989.00	0.00	3 (367264); 0 (331989); 1 (1)	NaN	NaN	NaN	NaN
+14	accountno	object	699254	0.00	132431	False	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	262052355587UAH (1358); 262052439380UAH (979);...	15.00	15.00	0.00	0.00
+15	mcccode	object	57134	91.83	230	False	742.00	4,215.00	6,538.00	6,112.62	8,099.00	9,406.00	0.00	0.00	6538 (27617); 5411 (3116); 5541 (2318); 4215 (...	NaN	NaN	NaN	NaN
+16	trnxdate	datetime64[ns]	217305	68.92	445	False	2024-12-19 00:00:00	NaN	NaN	NaN	NaN	2026-12-01 00:00:00	NaN	NaN	2026-11-27 00:00:00 (990); 2026-11-23 00:00:00...	NaN	NaN	NaN	NaN
+17	client_segment	object	216751	69.00	4	False	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	Revolver (185500); Cash Installment with Fee (...	7.00	25.00	0.00	0.00
+18	installmentschemename	object	699254	0.00	288	False	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	Cash TO Installment2 12 (193805); Cash TO Inst...	17.00	30.00	0.00	0.00
+19	periodcounts	object	699254	0.00	35	False	2	2.00	10.00	9.58	36.00	36	0.00	0.00	12 (231697); 3 (161234); 6 (89465); 10 (35828)...	NaN	NaN	NaN	NaN
+20	feeamt	float64	699240	0.00	30704	False	0.00	0.00	14.90	59.26	700.30	2,980.00	160,175.00	0.00	0.0 (160175); 14.9 (51630); 7.45 (36947); 29.8...	NaN	NaN	NaN	NaN
+21	authresp	object	217310	68.92	191972	False	22.00	16,621.27	500,877.50	500,052.03	983,174.64	999,993.00	0.00	0.00	813667 (5); 481763 (5); 776418 (5); 842460 (5)...	NaN	NaN	NaN	NaN
+22	arcdate	datetime64[ns]	699254	0.00	1	True	2026-12-19 00:00:00	NaN	NaN	NaN	NaN	2026-12-19 00:00:00	NaN	NaN	2026-12-19 00:00:00 (699254)	NaN	NaN	NaN	NaN
+23	ptsdealid	int64	699254	0.00	132431	False	26793	220,152.00	3,726,915.00	3,447,019.32	4,944,843.00	5090183	0.00	0.00	3327029 (1358); 3710363 (979); 2988229 (639); ...	NaN	NaN	NaN	NaN
+24	target_acc_num	object	102315	85.37	16955	False	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	262022906665UAH (496); 262092456695UAH (301); ...	15.00	15.00	0.00	0.00
+25	discont_interest	float64	160171	77.09	46	False	1.50	1.50	4.00	4.99	12.30	16.80	0.00	0.00	3.5 (24451); 3.0 (16856); 1.5 (15633); 5.5 (15...	NaN	NaN	NaN	NaN
+26	reversal_amount	float64	8846	98.73	4392	False	1.00	220.00	4,277.50	10,138.13	65,999.00	141,603.60	0.00	0.00	1999.0 (71); 2999.0 (62); 5999.0 (50); 1499.0 ...	NaN	NaN	NaN	NaN
+27	reversal_date	datetime64[ns]	8846	98.73	384	False	2025-12-01 00:00:00	NaN	NaN	NaN	NaN	2026-12-19 00:00:00	NaN	NaN	2026-08-07 00:00:00 (49); 2026-11-30 00:00:00 ...	NaN	NaN	NaN	NaN
+28	full_reversal	float64	7975	98.86	1	True	1.00	1.00	1.00	1.00	1.00	1.00	0.00	0.00	1.0 (7975)	NaN	NaN	NaN	NaN
+29	erp_without_fee	float64	13861	98.02	1	True	1.00	1.00	1.00	1.00	1.00	1.00	0.00	0.00	1.0 (13861)	NaN	NaN	NaN	NaN
+30	month	object	699254	0.00	12	False	NaN	NaN	NaN	NaN	NaN	NaN	NaN	NaN	2026-11 (63463); 2025-12 (61015); 2026-05 (610...	7.00	7.00	0.00	0.00
+
+	column	rule	violations	violations_%	severity
+0	ptsdealid	ptsdealid дублюється	634591	90.75	багато (>5%)
+1	client_segment	client_segment порожній	482503	69.00	багато (>5%)
+2	merchantname	merchantname порожня	481949	68.92	багато (>5%)
+3	trnxdate	trnxdate порожня	481949	68.92	багато (>5%)
+4	merchantname_old	merchantname_old порожня	481949	68.92	багато (>5%)
+5	authresp	authresp порожній	481944	68.92	багато (>5%)
+6	target_acc_num	target_acc_num заповнене (перевірити зміст)	102315	14.63	багато (>5%)
+7	erp_without_fee	erp_without_fee заповнене (перевірити зміст)	13861	1.98	помітно
+8	expectedclosedate	плановий термін (міс.) не дорівнює periodcounts	4694	0.67	помітно
+9	amount	amount вище 99.9 перцентиля (94,999)	693	0.10	мало (<0.1%)
+10	trnxdate	trnxdate пізніше за dealdate	457	0.07	мало (<0.1%)
+11	trnxdate	trnxdate раніше за dealdate більш ніж на 60 днів	109	0.02	мало (<0.1%)
+12	feeamt	feeamt порожня	14	0.00	мало (<0.1%)
+13	reversal_amount	reversal_amount > amount	11	0.00	мало (<0.1%)
+14	dealid	dealid дублюється	6	0.00	мало (<0.1%)
+15	agr_no	agr_no дублюється для різних dealid	4	0.00	мало (<0.1%)
+16	full_reversal	reversal_amount == amount, але full_reversal != 1	1	0.00	OK
+17	full_reversal	full_reversal=1, але reversal_amount != amount	1	0.00	OK
+18	accountno	accountno порожній	0	0.00	OK
+19	actual_closedate	actual_closedate у майбутньому	0	0.00	OK
+20	dealdate	dealdate у майбутньому	0	0.00	OK
+21	dealdate	dealdate поза вибраним періодом	0	0.00	OK
+22	dealdate	dealdate порожня	0	0.00	OK
+23	ptsdealid	ptsdealid порожній	0	0.00	OK
+24	agr_no	agr_no порожній	0	0.00	OK
+25	contractid	contractid порожній	0	0.00	OK
+26	accountno	accountno не за шаблоном <цифри><3 літери валюти>	0	0.00	OK
+27	dealid	dealid порожній	0	0.00	OK
+28	periodcounts	periodcounts > 36	0	0.00	OK
+29	periodcounts	periodcounts не ціле	0	0.00	OK
+30	periodcounts	periodcounts нечисловий або <= 0	0	0.00	OK
+31	amount	amount <= 0 або порожня	0	0.00	OK
+32	arcdate	arcdate раніше за dealdate	0	0.00	OK
+33	actual_closedate	actual_closedate раніше за dealdate	0	0.00	OK
+34	actual_closedate	є actual_closedate, але dealstate не 3	0	0.00	OK
+35	actual_closedate	закрита (dealstate=3), але немає actual_closedate	0	0.00	OK
+36	expectedclosedate	expectedclosedate порожня	0	0.00	OK
+37	expectedclosedate	expectedclosedate раніше за dealdate	0	0.00	OK
+38	discont_interest	і feeamt > 0, і discont_interest > 0 одночасно (перевірити логіку доходу)	0	0.00	OK
+39	discont_interest	discont_interest < 0 або > 20	0	0.00	OK
+40	feeamt	feeamt > 20% від amount	0	0.00	OK
+41	feeamt	feeamt < 0	0	0.00	OK
+42	month_pay	month_pay <= 0 або порожній	0	0.00	OK
+43	month_pay	month_pay * periodcounts не дорівнює amount (±1 грн)	0	0.00	OK
+44	installmentschemename	installmentschemename порожня	0	0.00	OK
+45	mcccode	mcccode порожній при наявності tt_code	0	0.00	OK
+46	mcccode	mcccode не 4 цифри	0	0.00	OK
+47	merchcity	merchcity є, а tt_code немає	0	0.00	OK
+48	merchantname	merchantname з пробілами по краях	0	0.00	OK
+49	tt_code	tt_code є, а merchcity немає	0	0.00	OK
+50	status	status порожній	0	0.00	OK
+51	installmentschemename	periodcounts не згадується в назві схеми (інфо)	0	0.00	OK
+52	reversal_amount	є reversal_amount, але немає reversal_date	0	0.00	OK
+53	reversal_amount	reversal_amount <= 0	0	0.00	OK
+54	authresp	authresp не 6 цифр	0	0.00	OK
+55	dealstate	dealstate порожній	0	0.00	OK
+56	full_reversal	full_reversal не в {0,1}	0	0.00	OK
+57	reversal_date	reversal_date раніше за dealdate	0	0.00	OK
+58	reversal_date	є reversal_date, але немає reversal_amount	0	0.00	OK
+59	full_reversal	full_reversal=1 без reversal_amount	0	0.00	OK
+
+
+	rules	rules_failed	worst_pct
+column			
+ptsdealid	2	1	90.75
+client_segment	1	1	69.00
+merchantname	2	1	68.92
+trnxdate	3	3	68.92
+merchantname_old	1	1	68.92
+authresp	2	1	68.92
+target_acc_num	1	1	14.63
+erp_without_fee	1	1	1.98
+expectedclosedate	3	1	0.67
+amount	2	1	0.10
+reversal_amount	3	1	0.00
+feeamt	3	1	0.00
+dealid	2	1	0.00
+agr_no	2	1	0.00
+dealstate	1	0	0.00
+discont_interest	2	0	0.00
+contractid	1	0	0.00
+dealdate	3	0	0.00
+actual_closedate	4	0	0.00
+accountno	2	0	0.00
+arcdate	1	0	0.00
+full_reversal	4	2	0.00
+month_pay	2	0	0.00
+merchcity	1	0	0.00
+installmentschemename	2	0	0.00
+mcccode	2	0	0.00
+reversal_date	2	0	0.00
+periodcounts	3	0	0.00
+status	1	0	0.00
+tt_code	1	0	0.00
+
+
+               column                                              rule  violations
+8           ptsdealid                              ptsdealid дублюється      634591
+42     client_segment                           client_segment порожній      482503
+37   merchantname_old                          merchantname_old порожня      481949
+20           trnxdate                                  trnxdate порожня      481949
+35       merchantname                              merchantname порожня      481949
+47           authresp                                 authresp порожній      481944
+59     target_acc_num       target_acc_num заповнене (перевірити зміст)      102315
+58    erp_without_fee      erp_without_fee заповнене (перевірити зміст)       13861
+27  expectedclosedate   плановий термін (міс.) не дорівнює periodcounts        4694
+23             amount              amount вище 99.9 перцентиля (94,999)         693
+18           trnxdate                      trnxdate пізніше за dealdate         457
+19           trnxdate  trnxdate раніше за dealdate більш ніж на 60 днів         109
+32             feeamt                                    feeamt порожня          14
+50    reversal_amount                          reversal_amount > amount          11
+1              dealid                                 dealid дублюється           6
