@@ -71,3 +71,10 @@ print("\nДіапазони інших дат (вони можуть виход�
 for c in ["trnxdate", "expectedclosedate", "actual_closedate", "reversal_date", "arcdate"]:
     s = pd.to_datetime(df[c], errors="coerce")
     print(f"{c:18} {s.min()} -> {s.max()} | порожніх: {s.isna().mean()*100:.1f}%")
+
+Рядків у df: 699,254 | очікували за SQL: 699,254 | збігається: True
+Очікуваний період: 2025-12-01 до 2026-11-30
+Фактично dealdate: від 2025-12-01 00:00:00 до 2026-11-30 00:00:00
+dealdate порожніх: 0 | поза періодом: 0
+
+Перші рядки:
