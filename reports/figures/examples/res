@@ -1,0 +1,46 @@
+
+column	type
+0	contractid	VARCHAR
+1	dealid	NUMBER
+2	agr_no	VARCHAR
+3	dealdate	DATE
+4	expectedclosedate	DATE
+5	actual_closedate	DATE
+6	status	VARCHAR
+7	amount	NUMBER
+8	month_pay	NUMBER
+9	merchantname_old	VARCHAR
+10	merchantname	VARCHAR
+11	merchcity	VARCHAR
+12	tt_code	VARCHAR
+13	dealstate	NUMBER
+14	accountno	VARCHAR
+15	mcccode	VARCHAR
+16	trnxdate	DATE
+17	client_segment	VARCHAR
+18	installmentschemename	VARCHAR
+19	periodcounts	VARCHAR
+20	feeamt	NUMBER
+21	authresp	VARCHAR
+22	arcdate	DATE
+23	ptsdealid	NUMBER
+24	target_acc_num	VARCHAR
+25	discont_interest	NUMBER
+26	reversal_amount	NUMBER
+27	reversal_date	DATE
+28	full_reversal	NUMBER
+29	erp_without_fee	NUMBER
+contractid	dealid	agr_no	dealdate	expectedclosedate	actual_closedate	status	amount	month_pay	merchantname_old	merchantname	merchcity	tt_code	dealstate	accountno	mcccode	trnxdate	client_segment	installmentschemename	periodcounts	feeamt	authresp	arcdate	ptsdealid	target_acc_num	discont_interest	reversal_amount	reversal_date	full_reversal	erp_without_fee
+0	47153	16757358	2021330654_CARD/3/1	2018-11-12	2020-01-10	2020-01-08	закрыта	7,299.00	521.36	POS	ELDORADO	KHERSON	510101913144	3	262090973426UAH	5732	2018-11-10	None	None	14	None	087772	2026-12-19	1573145	None	None	None	None	None	None
+1	47498	16770311	2021377061_CARD/3/1	2018-11-13	2020-01-12	2019-12-16	закрыта	21,024.00	1,501.72	POS	ELDORADO	KYIV	510101913144	3	262000976536UAH	5732	2018-11-12	None	None	14	None	306370	2026-12-19	1507447	None	None	None	None	None	None
+2	47806	16851865	2018072790_CARD/3/1	2018-11-19	2020-01-23	2018-11-26	закрыта	7,559.00	539.93	POS	ELDORADO	KAMIANSKE	510101913144	3	26253019526506UAH	5732	2018-11-16	Transactors	None	14	None	176398	2026-12-19	1131752	None	None	None	None	None	None
+3	47884	16852094	2021447687_CARD/3/1	2018-11-19	2020-05-18	2020-02-21	закрыта	20,021.00	1,112.28	POS	ELDORADO	KAMIANSKE	510101913144	3	262040987381UAH	5732	2018-11-18	None	None	18	None	291490	2026-12-19	1562901	None	None	None	None	None	None
+4	48243	16917842	2021491012_CARD/3/1	2018-11-23	2019-09-22	2019-09-17	закрыта	27,800.00	2,780.00	POS	ELDORADO	LVIV	510101913144	3	262070994357UAH	5732	2018-11-22	None	None	10	None	940262	2026-12-19	1572721	None	None	None	None	None	None
+
+
+Період: 01.12.2025 - 30.11.2026, рядків: 699,254
+Збережено installments_12m.pkl
+(699254, 39)
+
+
+Період: 01.12.2025 - 30.11.2026, рядків: 699,254
