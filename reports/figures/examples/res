@@ -611,3 +611,96 @@ dealdate
 'POST%' - пост інстолмент (переведення операції в розстрочку)
 'Cash Inst%' - теж пост, але по кешовим операціям (зняття готівки або П2П)
 'Rozetka%' - угоди через продукт Розетка (розстрочка на Розетці)
+
+
+
+pd.set_option("display.max_rows", 400)
+pd.set_option("display.max_colwidth", 70)
+
+b = df.drop_duplicates(subset="dealid", keep="first").copy()
+b["dealdate"] = pd.to_datetime(b["dealdate"])
+for col in ["amount", "feeamt", "periodcounts", "discont_interest", "reversal_amount", "erp_without_fee"]:
+    b[col] = pd.to_numeric(b[col], errors="coerce")
+b["scheme"] = b["installmentschemename"].fillna("н/д").str.strip()
+b["scheme_family"] = b["scheme"].str.replace(r"[\s_]+\d+(?:-\d+)?$", "", regex=True)   # без терміну в кінці
+b["merchant_norm"] = (b["merchantname"].fillna("н/д").str.strip()
+                      .str.replace(r"[\s_-]*[A-Za-z]?\d{3,}$", "", regex=True))
+b["fee_pct"] = b["feeamt"] / b["amount"] * 100
+
+# Класифікація за вашими масками (пріоритет зверху вниз)
+low = b["scheme"].str.lower()
+rules_ = [("Cash TO (Підкріплення)", low.str.startswith("cash to")),
+          ("Cash Inst (пост по кешу)", low.str.startswith("cash inst")),
+          ("POST", low.str.startswith("post")),
+          ("Rozetka", low.str.startswith("rozetka")),
+          ("POS_ (Скибочка)", low.str.contains("pos_", regex=False))]
+b["mask_product"] = "НЕ КЛАСИФІКОВАНО"
+done = pd.Series(False, index=b.index)
+for name, m in rules_:
+    b.loc[m & ~done, "mask_product"] = name
+    done |= m
+
+top = lambda s, n=3: "; ".join(f"{k} ({v})" for k, v in s.dropna().value_counts().head(n).items())
+
+# 1. Продукти за масками
+print("=== 1. Продукти за вашими масками ===")
+t1 = b.groupby("mask_product").agg(deals=("dealid", "size"), schemes=("scheme", "nunique"),
+                                   amount_mln=("amount", lambda s: s.sum() / 1e6))
+t1["deals_%"] = t1["deals"] / t1["deals"].sum() * 100
+t1["amount_%"] = t1["amount_mln"] / t1["amount_mln"].sum() * 100
+display(t1.sort_values("deals", ascending=False).round(2))
+
+# 2. Родини схем (назва без терміну)
+print("\n=== 2. Родини схем (назва без кількості місяців) ===")
+t2 = b.groupby(["mask_product", "scheme_family"]).agg(
+    deals=("dealid", "size"), schemes=("scheme", "nunique"),
+    terms=("periodcounts", lambda s: ",".join(str(int(v)) for v in sorted(s.dropna().unique()))),
+    amount_mln=("amount", lambda s: s.sum() / 1e6), first_deal=("dealdate", "min"), last_deal=("dealdate", "max"))
+display(t2.sort_values("deals", ascending=False).round(2))
+
+# 3. Усі унікальні схеми з "відбитком" (що заповнено, яка комісія)
+print("\n=== 3. Усі унікальні схеми ===")
+t3 = b.groupby(["mask_product", "scheme"]).agg(
+    deals=("dealid", "size"), amount_mln=("amount", lambda s: s.sum() / 1e6), avg_amount=("amount", "mean"),
+    term=("periodcounts", lambda s: ",".join(str(int(v)) for v in sorted(s.dropna().unique()))),
+    fee_zero_pct=("feeamt", lambda s: (s.fillna(0) == 0).mean() * 100), fee_pct_avg=("fee_pct", "mean"),
+    disc_filled_pct=("discont_interest", lambda s: s.notna().mean() * 100), disc_avg=("discont_interest", "mean"),
+    merchant_pct=("merchantname", lambda s: s.notna().mean() * 100), tt_pct=("tt_code", lambda s: s.notna().mean() * 100),
+    mcc_pct=("mcccode", lambda s: s.notna().mean() * 100), erp_pct=("erp_without_fee", lambda s: s.notna().mean() * 100),
+    reversal_pct=("reversal_amount", lambda s: s.notna().mean() * 100),
+    first_deal=("dealdate", "min"), last_deal=("dealdate", "max"))
+display(t3.sort_values("deals", ascending=False).round(2))
+
+# 4. Що не потрапило під маски
+print("\n=== 4. Не класифіковано ===")
+display(b.loc[b["mask_product"] == "НЕ КЛАСИФІКОВАНО", "scheme"].value_counts())
+
+# 5. Мерчанти
+print("\n=== 5. Мерчанти ===")
+print("Унікальних merchantname (сирих):", b["merchantname"].nunique(), "| після очистки від номерів ТТ:", b["merchant_norm"].nunique())
+t5 = b[b["merchant_norm"] != "н/д"].groupby("merchant_norm").agg(
+    deals=("dealid", "size"), amount_mln=("amount", lambda s: s.sum() / 1e6), tt_codes=("tt_code", "nunique"),
+    raw_names=("merchantname", "nunique"), cities=("merchcity", "nunique"),
+    mask_products=("mask_product", lambda s: top(s, 3)), schemes=("scheme", lambda s: top(s, 3)),
+    mcc=("mcccode", lambda s: top(s, 2)))
+display(t5.sort_values("deals", ascending=False).head(100).round(2))
+
+# 6. Мерчант x продукт (топ-30 мерчантів)
+top_m = t5.sort_values("deals", ascending=False).head(30).index
+display(pd.crosstab(b.loc[b["merchant_norm"].isin(top_m), "merchant_norm"], b["mask_product"]))
+
+# 7. Усі унікальні значення малих довідників
+print("\n=== 7. Довідники ===")
+for col in ["merchantname_old", "client_segment", "dealstate", "status", "periodcounts", "erp_without_fee", "full_reversal"]:
+    print(f"\n{col}:"); display(b[col].value_counts(dropna=False).to_frame("deals").assign(**{"%": lambda z: (z["deals"] / len(b) * 100).round(2)}))
+print("\nmcccode (топ-30 із", b["mcccode"].nunique(), "):"); display(b["mcccode"].value_counts().head(30))
+display(pd.crosstab(b["client_segment"].fillna("порожньо"), b["mask_product"]))
+display(pd.crosstab(b["merchantname_old"].fillna("порожньо"), b["mask_product"]))
+
+# 8. Експорт усього в Excel
+with pd.ExcelWriter("installment_types_catalog.xlsx") as xw:
+    t1.to_excel(xw, sheet_name="products")
+    t2.to_excel(xw, sheet_name="scheme_families")
+    t3.to_excel(xw, sheet_name="schemes")
+    t5.sort_values("deals", ascending=False).to_excel(xw, sheet_name="merchants")
+print("Збережено installment_types_catalog.xlsx")
