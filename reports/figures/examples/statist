@@ -1,0 +1,134 @@
+# Запускати після комірок підключення (потрібні conn, SRC, DATE_COL, START, END, read_sql).
+# Для кроку 3 потрібен df (угоди, оформлені за період). Старі угоди (група B) код вивантажить сам.
+# Кожен блок "# %%" = окрема комірка
+
+# %% 0. Параметри
+import numpy as np, pandas as pd
+from IPython.display import display
+
+pd.set_option("display.max_rows", 300)
+pd.set_option("display.max_columns", None)
+pd.set_option("display.float_format", lambda x: f"{x:,.2f}")
+
+P = {"d_from": START.to_pydatetime(), "d_to": END.to_pydatetime()}
+print(f"Період: {START:%d.%m.%Y} - {(END - pd.Timedelta(days=1)):%d.%m.%Y}")
+
+# Правило вибірки: оформлена до кінця періоду І (не закрита АБО закрита не раніше початку періоду)
+IN_SCOPE = f"{DATE_COL} < :d_to AND (actual_closedate IS NULL OR actual_closedate >= :d_from)"
+
+# %% 1. Скільки записів оформлено за 12 місяців
+n_period = int(read_sql(f"SELECT COUNT(*) AS n FROM {SRC} WHERE {DATE_COL} >= :d_from AND {DATE_COL} < :d_to", P)["n"].iloc[0])
+print(f"1) Оформлено за 12 місяців (dealdate у періоді): {n_period:,}")
+
+monthly = read_sql(f"""
+    SELECT TO_CHAR({DATE_COL}, 'YYYY-MM') AS month, COUNT(*) AS deals, SUM(amount) AS amount
+    FROM {SRC} WHERE {DATE_COL} >= :d_from AND {DATE_COL} < :d_to
+    GROUP BY TO_CHAR({DATE_COL}, 'YYYY-MM') ORDER BY 1""", P)
+display(monthly)
+
+# %% 2. Повна картина: коли оформлена x що з нею сталося
+tot = read_sql(f"""
+    SELECT COUNT(*) AS all_rows,
+           SUM(CASE WHEN {IN_SCOPE} THEN 1 ELSE 0 END) AS in_scope,
+           SUM(CASE WHEN {DATE_COL} < :d_from AND actual_closedate < :d_from THEN 1 ELSE 0 END) AS closed_before_period,
+           SUM(CASE WHEN {DATE_COL} >= :d_to THEN 1 ELSE 0 END) AS dealdate_after_period,
+           MIN({DATE_COL}) AS min_dealdate, MAX({DATE_COL}) AS max_dealdate
+    FROM {SRC}""", P)
+display(tot)
+t = tot.iloc[0]
+print("Перевірка суми:", int(t["in_scope"]) + int(t["closed_before_period"]) + int(t["dealdate_after_period"]), "=", int(t["all_rows"]))
+
+m = read_sql(f"""
+    SELECT cohort, state, COUNT(*) AS deals, SUM(amount) AS amount
+    FROM (SELECT amount,
+                 CASE WHEN {DATE_COL} >= :d_from THEN 'A. оформлена за період' ELSE 'B. оформлена раніше' END AS cohort,
+                 CASE WHEN actual_closedate IS NULL THEN '3. ще відкрита'
+                      WHEN actual_closedate < :d_to THEN '2. закрита за період'
+                      ELSE '4. закрита після періоду' END AS state
+          FROM {SRC} WHERE {IN_SCOPE})
+    GROUP BY cohort, state ORDER BY 1, 2""", P)
+display(m.pivot_table(index="cohort", columns="state", values="deals", aggfunc="sum", margins=True, margins_name="разом"))
+display(m.pivot_table(index="cohort", columns="state", values="amount", aggfunc="sum", margins=True, margins_name="разом").div(1e6).round(1).rename_axis("сума, млн"))
+n_scope = int(m["deals"].sum())
+n_old = int(m.loc[m["cohort"].str.startswith("B"), "deals"].sum())
+print(f"2) У вибірці: {n_scope:,} | оформлені за період (A): {n_scope - n_old:,} | оформлені раніше (B): {n_old:,}")
+
+# Старі угоди за роком оформлення
+yr = read_sql(f"""
+    SELECT EXTRACT(YEAR FROM {DATE_COL}) AS deal_year, COUNT(*) AS deals,
+           SUM(CASE WHEN actual_closedate IS NULL THEN 1 ELSE 0 END) AS still_open
+    FROM {SRC} WHERE {DATE_COL} < :d_from AND (actual_closedate IS NULL OR actual_closedate >= :d_from)
+    GROUP BY EXTRACT(YEAR FROM {DATE_COL}) ORDER BY 1""", P)
+display(yr)
+
+# %% 3a. Датасет для профілювання: A (df) + B (вивантажуємо)
+if "full" not in globals():
+    chunks = pd.read_sql(f"SELECT * FROM {SRC} WHERE {DATE_COL} < :d_from AND (actual_closedate IS NULL OR actual_closedate >= :d_from)",
+                         conn, params={"d_from": START.to_pydatetime()}, chunksize=100_000)
+    df_b = pd.concat(chunks, ignore_index=True)
+    df_b.columns = df_b.columns.str.lower()
+    print("B вивантажено:", f"{len(df_b):,}", "| очікували:", f"{n_old:,}", "| збігається:", len(df_b) == n_old)
+    df_a = df.drop(columns=["month", "in_period"], errors="ignore").assign(in_period=1)
+    df_b = df_b.assign(in_period=0)
+    full = pd.concat([df_a, df_b], ignore_index=True)
+    print("Перетин dealid між A і B (очікуємо 0):", len(set(df_a["dealid"]) & set(df_b["dealid"])))
+    print("Дублів dealid:", full["dealid"].duplicated().sum(), "(залишаємо перший рядок)")
+    full = full.drop_duplicates("dealid", keep="first").reset_index(drop=True)
+print("Датасет full:", full.shape, "| A:", int((full["in_period"] == 1).sum()), "| B:", int((full["in_period"] == 0).sum()))
+
+# %% 3b. Статистика по кожній колонці
+cols = [c for c in full.columns if c not in ("in_period", "month")]
+rows = []
+for c in cols:
+    s = full[c]
+    r = {"column": c, "dtype": str(s.dtype), "non_null": int(s.notna().sum()), "null_%": s.isna().mean() * 100,
+         "unique": s.nunique(dropna=True)}
+    r["unique_%_of_rows"] = r["unique"] / len(full) * 100
+    r["constant"] = r["unique"] <= 1
+    if pd.api.types.is_numeric_dtype(s):
+        r.update(min=s.min(), p50=s.median(), mean=s.mean(), max=s.max(), zeros=int((s == 0).sum()), negatives=int((s < 0).sum()))
+    elif pd.api.types.is_datetime64_any_dtype(s):
+        r.update(min=s.min(), max=s.max())
+    else:
+        t_ = s.dropna().astype(str)
+        if len(t_):
+            r.update(len_min=int(t_.str.len().min()), len_max=int(t_.str.len().max()),
+                     spaces_at_edges=int((t_ != t_.str.strip()).sum()), empty_str=int((t_.str.strip() == "").sum()))
+    top = s.value_counts().head(5)
+    r["top5"] = "; ".join(f"{k} ({v})" for k, v in top.items())
+    rows.append(r)
+prof = pd.DataFrame(rows)
+display(prof)
+
+# Колонки з підозрілою кількістю унікальних значень
+print("\nКонстантні колонки:", prof.loc[prof["constant"], "column"].tolist())
+print("Майже унікальні (>95% унікальних): ", prof.loc[prof["unique_%_of_rows"] > 95, "column"].tolist())
+print("Низька кардинальність (<=30 значень): ", prof.loc[(prof["unique"] > 1) & (prof["unique"] <= 30), "column"].tolist())
+
+# %% 3c. Excel з унікальними значеннями текстових полів
+text_cols = [c for c in cols if full[c].dtype == object]
+print("Текстові колонки:", text_cols)
+
+MAX_ROWS_PER_SHEET = 50_000     # для колонок із величезною кількістю значень записуємо топ за частотою
+with pd.ExcelWriter("text_columns_unique_values.xlsx") as xw:
+    prof.to_excel(xw, sheet_name="_profile", index=False)
+    overview = []
+    for c in text_cols:
+        s = full[c].fillna("(порожньо)").astype(str)
+        vc = s.groupby([s, full["in_period"]]).size().unstack(fill_value=0)
+        vc.columns = ["B_оформлена_раніше" if k == 0 else "A_оформлена_за_період" for k in vc.columns]
+        vc["разом"] = vc.sum(axis=1)
+        vc["%"] = vc["разом"] / len(full) * 100
+        vc = vc.sort_values("разом", ascending=False)
+        truncated = len(vc) > MAX_ROWS_PER_SHEET
+        vc.head(MAX_ROWS_PER_SHEET).rename_axis("значення").reset_index().to_excel(xw, sheet_name=c[:31], index=False)
+        overview.append({"column": c, "unique_total": len(vc), "written_rows": min(len(vc), MAX_ROWS_PER_SHEET), "truncated": truncated})
+    pd.DataFrame(overview).to_excel(xw, sheet_name="_overview", index=False)
+display(pd.DataFrame(overview))
+print("Збережено text_columns_unique_values.xlsx")
+
+# %% 3d. Швидкий перегляд малих довідників прямо у ноутбуці
+for c in text_cols:
+    if full[c].nunique() <= 40:
+        print(f"\n--- {c} ({full[c].nunique()} значень) ---")
+        display(full[c].fillna("(порожньо)").value_counts().to_frame("рядків").assign(**{"%": lambda z: z["рядків"] / len(full) * 100}))
