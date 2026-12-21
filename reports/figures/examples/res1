@@ -1,0 +1,64 @@
+Період: 01.12.2025 - 30.11.2026
+	all_rows_in_table	deals_in_period	min_dealdate	max_dealdate
+0	1747014	699254	2016-11-10	2026-12-20
+month	deals	amount
+0	2025-12-01	61015	425,702,873.71
+1	2026-01-01	54468	335,333,720.14
+2	2026-02-01	50995	303,456,759.41
+3	2026-03-01	59968	339,816,041.13
+4	2026-04-01	58388	331,860,738.57
+5	2026-05-01	61010	360,838,191.13
+6	2026-06-01	58227	390,654,812.19
+7	2026-07-01	57777	372,101,866.03
+8	2026-08-01	58554	411,768,541.22
+9	2026-09-01	56602	373,523,031.03
+10	2026-10-01	58787	390,714,210.28
+11	2026-11-01	63463	486,614,563.55
+Разом оформлено за період: 699,254
+
+state	1. закрита до періоду	2. закрита за період	3. ще відкрита	4. закрита після періоду	разом
+cohort					
+A. оформлена за період	NaN	336,086.00	330,713.00	32,455.00	699254
+B. оформлена раніше	701,739.00	273,969.00	30,118.00	2,191.00	1008017
+X. оформлена після періоду	NaN	NaN	36,889.00	2,854.00	39743
+разом	701,739.00	610,055.00	397,720.00	37,500.00	1747014
+сума, млн грн	1. закрита до періоду	2. закрита за період	3. ще відкрита	4. закрита після періоду	разом
+cohort					
+A. оформлена за період	NaN	1,630.30	2,698.20	193.80	4,522.40
+B. оформлена раніше	3,413.90	2,016.10	386.60	31.40	5,848.00
+X. оформлена після періоду	NaN	NaN	280.70	11.40	292.10
+разом	3,413.90	3,646.40	3,365.60	236.70	10,662.60
+Усього рядків у таблиці: 1,747,014 | збігається з кроком 1: True
+У вибірку беремо (не X і не закриті до періоду): 1,005,532
+Не беремо: оформлені після періоду: 39,743 | оформлені раніше й закриті до періоду: 701,739
+---------------------------------------------------------------------------
+DatabaseError                             Traceback (most recent call last)
+File c:\Users\BabiiV\AppData\Local\Programs\Python\Python39\lib\site-packages\pandas\io\sql.py:2664, in SQLiteDatabase.execute(self, sql, params)
+   2663 try:
+-> 2664     cur.execute(sql, *args)
+   2665     return cur
+
+File c:\Users\BabiiV\AppData\Local\Programs\Python\Python39\lib\site-packages\oracledb\cursor.py:859, in Cursor.execute(self, statement, parameters, suspend_on_success, fetch_lobs, fetch_decimals, **keyword_parameters)
+    858 impl.suspend_on_success = suspend_on_success
+--> 859 impl.execute(self)
+    860 if impl.fetch_vars is not None:
+
+File src/oracledb/impl/thick/cursor.pyx:323, in oracledb.thick_impl.ThickCursorImpl.execute()
+
+File src/oracledb/impl/base/cursor.pyx:358, in oracledb.base_impl.BaseCursorImpl._perform_binds()
+
+File src/oracledb/impl/thick/var.pyx:67, in oracledb.thick_impl.ThickVarImpl._bind()
+
+File src/oracledb/impl/thick/utils.pyx:486, in oracledb.thick_impl._raise_from_odpi()
+
+File src/oracledb/impl/thick/utils.pyx:476, in oracledb.thick_impl._raise_from_info()
+
+DatabaseError: ORA-01036: illegal variable name/number
+
+The above exception was the direct cause of the following exception:
+...
+           SUM(CASE WHEN actual_closedate IS NULL THEN 1 ELSE 0 END) AS still_open,
+           SUM(CASE WHEN actual_closedate IS NOT NULL THEN 1 ELSE 0 END) AS closed,
+           COUNT(*) AS deals
+    FROM CSBM.RETAILDM_PRE_CARD_INSTALLMENT@DWH WHERE dealdate < :d_from AND (actual_closedate IS NULL OR actual_closedate >= :d_from)
+    GROUP BY EXTRACT(YEAR FROM dealdate) ORDER BY 1': ORA-01036: illegal variabl
