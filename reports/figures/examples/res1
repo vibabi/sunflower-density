@@ -1,6 +1,7 @@
-SELECT NVL(client_segment, '(порожньо)') AS client_segment,
-       COUNT(*) AS deals,
-       ROUND(100 * RATIO_TO_REPORT(COUNT(*)) OVER (), 2) AS pct
+SELECT CLIENT_SEGMENT,
+       COUNT(*) AS CNT
 FROM csbm.retaildm_pre_card_installment@dwh
-GROUP BY client_segment
-ORDER BY deals DESC;
+WHERE DEALDATE >= DATE '2025-12-01'
+  AND DEALDATE <  DATE '2026-12-02'   -- включно з 01.12.2026
+GROUP BY CLIENT_SEGMENT
+ORDER BY CNT DESC;
